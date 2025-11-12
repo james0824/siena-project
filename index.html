@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>6t产品交付任务管理器</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- 顶部导航栏 -->
+        <header class="header">
+            <div class="header-content">
+                <div class="app-title">
+                    <i class="fas fa-tasks"></i>
+                    6t产品交付任务管理器
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick="showCreateTaskModal()">
+                        <i class="fas fa-plus"></i>
+                        创建任务
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 主要内容区域 -->
+        <main class="main-content">
+            <!-- 侧边栏 -->
+            <aside class="sidebar">
+                <div class="project-selector">
+                    <h3>项目选择</h3>
+                    <select id="projectSelect">
+                        <option value="default">默认项目</option>
+                    </select>
+                    <button class="btn btn-secondary btn-small" style="margin-top: 0.5rem; width: 100%;">
+                        <i class="fas fa-plus"></i>
+                        新建项目
+                    </button>
+                </div>
+
+                <div class="task-list">
+                    <h3>主任务列表</h3>
+                    <div id="mainTasksList">
+                        <!-- 任务列表将在这里动态生成 -->
+                    </div>
+                </div>
+            </aside>
+
+            <!-- 工作区域 -->
+            <section class="workspace">
+                <div class="workspace-header">
+                    <h2>任务流程图</h2>
+                    <div class="workspace-actions">
+                        <button class="btn btn-secondary" onclick="saveProject()">
+                            <i class="fas fa-save"></i>
+                            保存
+                        </button>
+                        <button class="btn btn-secondary" onclick="exportProject()">
+                            <i class="fas fa-download"></i>
+                            导出
+                        </button>
+                    </div>
+                </div>
+
+                <div class="task-canvas" id="taskCanvas">
+                    <div class="empty-state">
+                        <i class="fas fa-clipboard-list"></i>
+                        <h3>开始创建您的第一个任务</h3>
+                        <p>点击上方"创建任务"按钮开始，或选择现有模板快速开始</p>
+                        <button class="btn btn-primary" onclick="showCreateTaskModal()">
+                            <i class="fas fa-plus"></i>
+                            创建新任务
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 创建任务模态框 -->
+    <div id="createTaskModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>创建新任务</h3>
+                <span class="close" onclick="closeModal('createTaskModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form onsubmit="event.preventDefault(); createTask();">
+                    <div class="form-group">
+                        <label for="taskName">任务名称</label>
+                        <input type="text" id="taskName" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>创建方式</label>
+                        <div class="radio-group">
+                            <label class="radio-label">
+                                <input type="radio" name="taskType" value="template" checked onchange="toggleTaskTypeOptions()">
+                                使用模板
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="taskType" value="blank" onchange="toggleTaskTypeOptions()">
+                                空白任务
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="taskType" value="image" onchange="toggleTaskTypeOptions()">
+                                图片导入
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group" id="templateSelector">
+                        <label for="templateSelect">选择模板</label>
+                        <select id="templateSelect">
+                            <option value="tce">TCE3100ARM-1R1AZ交付模板</option>
+                        </select>
+                        <div class="template-preview">
+                            <p class="template-description">
+                                包含6个主要阶段：底层部署、最小化aS、高水平aS、开网、低优先级、扫尾及维护
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="form-group" id="imageUploader" style="display: none;">
+                        <label for="imageFile">上传流程图片</label>
+                        <div class="file-upload-area" onclick="document.getElementById('imageFile').click()">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p>点击上传图片或拖拽图片到此处</p>
+                            <small>支持 JPG、PNG、GIF 格式</small>
+                        </div>
+                        <input type="file" id="imageFile" accept="image/*" style="display: none;" onchange="handleImageUpload(this)">
+                        <div id="imagePreview" style="display: none; margin-top: 1rem;">
+                            <img id="previewImg" style="max-width: 100%; max-height: 200px; border-radius: 0.5rem;">
+                            <p style="margin-top: 0.5rem; font-size: 0.875rem; color: #64748b;">
+                                AI将自动识别图片中的流程并创建对应的任务结构
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('createTaskModal')">取消</button>
+                        <button type="submit" class="btn btn-primary">创建任务</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加分任务模态框 -->
+    <div id="addSubtaskModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>添加分任务</h3>
+                <span class="close" onclick="closeModal('addSubtaskModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form onsubmit="event.preventDefault(); addSubtask();">
+                    <div class="form-group">
+                        <label for="subtaskName">分任务名称</label>
+                        <input type="text" id="subtaskName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="subtaskTime">预计时间（天）</label>
+                        <input type="number" id="subtaskTime" min="1" value="1">
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('addSubtaskModal')">取消</button>
+                        <button type="submit" class="btn btn-primary">添加</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑分任务模态框 -->
+    <div id="editSubtaskModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>编辑分任务</h3>
+                <span class="close" onclick="closeModal('editSubtaskModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form onsubmit="event.preventDefault(); updateSubtask();">
+                    <div class="form-group">
+                        <label for="editSubtaskName">分任务名称</label>
+                        <input type="text" id="editSubtaskName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editSubtaskTime">预计时间（天）</label>
+                        <input type="number" id="editSubtaskTime" min="1" value="1">
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('editSubtaskModal')">取消</button>
+                        <button type="submit" class="btn btn-primary">更新</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加子任务模态框 -->
+    <div id="addChildTaskModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>添加子任务</h3>
+                <span class="close" onclick="closeModal('addChildTaskModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form onsubmit="event.preventDefault(); addChildTask();">
+                    <div class="form-group">
+                        <label for="childTaskSubtask">归属分任务 *</label>
+                        <select id="childTaskSubtask" required onchange="onSubtaskSelectionChange()">
+                            <!-- 动态填充 -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="childTaskName">子任务名称 *</label>
+                        <input type="text" id="childTaskName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="childTaskEstimatedTime">预计完成时间</label>
+                        <input type="date" id="childTaskEstimatedTime">
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="childTaskHasRelation" onchange="toggleRelationFields()">
+                            存在关联关系
+                        </label>
+                    </div>
+                    <div class="form-group" id="predecessorField" style="display: none;">
+                        <label for="childTaskPredecessor">前序任务</label>
+                        <select id="childTaskPredecessor">
+                            <option value="">请选择前序任务</option>
+                        </select>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('addChildTaskModal')">取消</button>
+                        <button type="submit" class="btn btn-primary">添加</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑子任务模态框 -->
+    <div id="editChildTaskModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>编辑子任务</h3>
+                <span class="close" onclick="closeModal('editChildTaskModal')">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form onsubmit="event.preventDefault(); updateChildTask();">
+                    <div class="form-group">
+                        <label for="editChildTaskName">子任务名称</label>
+                        <input type="text" id="editChildTaskName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editChildTaskStatus">任务状态</label>
+                        <select id="editChildTaskStatus">
+                            <option value="not-started">未开始</option>
+                            <option value="in-progress">部署中</option>
+                            <option value="completed">已完成</option>
+                            <option value="delayed">已推迟</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="editChildTaskMilestone">
+                            设为里程碑
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="editChildTaskHasRelation" onchange="toggleEditRelationFields()">
+                            存在关联关系
+                        </label>
+                    </div>
+                    <div class="form-group" id="editPredecessorField" style="display: none;">
+                        <label for="editChildTaskPredecessor">前序任务</label>
+                        <select id="editChildTaskPredecessor">
+                            <option value="">无前序任务</option>
+                            <!-- 动态填充同一分任务内的其他子任务 -->
+                        </select>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('editChildTaskModal')">取消</button>
+                        <button type="submit" class="btn btn-primary">更新</button>
+                        <button type="button" class="btn btn-danger" onclick="deleteChildTask()">删除</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
